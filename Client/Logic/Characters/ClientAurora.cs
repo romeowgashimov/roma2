@@ -63,5 +63,13 @@ public partial class ClientAurora : Aurora, IClientPlayableCharacter, IClientEff
 
             this.Animate(PreviousAnimationState);
         }
+
+        if (state == AnimationState.Cast && CastOrUseAbilityIndex == 3)
+        {
+            if (PreviousAnimationState == AnimationState.Idle)
+                AnimationStateMachine.Travel("Passive_Idle");
+            else
+                AnimationStateMachine.Travel("Spell3_to_Run_anm");
+        }
     }
 }

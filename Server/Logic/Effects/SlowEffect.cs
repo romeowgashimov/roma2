@@ -5,11 +5,10 @@ using static ROMA2.Shared.Configurations.EffectConfiguration;
 
 namespace ROMA2.Server.Logic.Effects;
 
-public class SlowEffect : Effect
+public class SlowEffect : ServerEffect
 {
     public SlowEffect(Character sender, EffectSource source, int sourceIdentifier, float duration) : base(sender, source, sourceIdentifier, duration)
     {
-    }
-
-    
+        Identifier = GetEffectIdentifier(nameof(SlowEffect));
+    } 
 }

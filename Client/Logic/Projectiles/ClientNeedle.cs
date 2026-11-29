@@ -14,7 +14,7 @@ public partial class ClientNeedle : Needle
 
         Synchronizer.Synchronized += this.OnNetworkTickReceived;
 
-        DisableGlow();
+        Unhighlight();
     }
 
     public override void Tick(float delta)
@@ -26,10 +26,10 @@ public partial class ClientNeedle : Needle
     {
         base.Clear();
 
-        DisableGlow();
+        Unhighlight();
     }
 
-    public void EnableGlow()
+    public void Highlight()
     {
         if (_mesh.GetActiveMaterial(0) is ShaderMaterial mat)
         {
@@ -38,7 +38,7 @@ public partial class ClientNeedle : Needle
         }
     }
 
-    public void DisableGlow()
+    public void Unhighlight()
     {
         if (_mesh.GetActiveMaterial(0) is ShaderMaterial mat)
         {

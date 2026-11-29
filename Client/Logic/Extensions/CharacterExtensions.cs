@@ -1,6 +1,3 @@
-using Godot;
-using Godot.Collections;
-using ROMA2.Client.Logic.Effects;
 using ROMA2.Client.Logic.Interfaces;
 using ROMA2.Shared.Characters;
 using ROMA2.Shared.Data;
@@ -29,24 +26,49 @@ public static class CharacterExtensions
             }
     }
 
-    public static void ClientSyncEffect(this Character character, Dictionary data)
+    public static void ClientSyncEffect(
+        this Character character, 
+        int effectId, 
+        int senderRef, 
+        int receiverRef, 
+        byte source, 
+        byte sourceId, 
+        float duration, 
+        float currTime,
+        byte[] payload,
+        bool end)
     {
-        var effect = character.FindEffect(data);
+        var effect = (ClientEffect)character.FindEffect(effectId, senderRef, (EffectSource)source, sourceId);
 
         if (effect == null)
         {
             if (character is IClientEffectable effectable)
-            {
                 if (effectable.EffectFactory != null 
-                    && effectable.EffectFactory.TryCreate(data, out effect))
+                    && effectable.EffectFactory.TryCreate(effectId, 
+                                                          senderRef, 
+                                                          receiverRef, 
+                                                          source, 
+                                                          sourceId, 
+                                                          duration, 
+                                                          currTime,
+                                                          payload,
+                                                          end,
+                                                          out var newEffect))
                 {
-                    effectable.TakeEffect(effect);
+                    effectable.TakeEffect(newEffect);
 
                     return;
                 }
-            }
         }
 
-        else effect.Deserialize(data);
+        else 
+        {
+            effect.Source = (EffectSource)source;
+            effect.SourceIdentifier = sourceId;
+            effect.Duration = duration;
+            effect.CurrentTime = currTime;
+            effect.End = end;
+            effect.Deserialize(payload);
+        }
     }
 }

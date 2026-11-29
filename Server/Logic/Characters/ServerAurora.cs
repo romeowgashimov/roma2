@@ -26,9 +26,16 @@ public partial class ServerAurora : Aurora
     // Сразу спавнится первая игла
     private float _needleCurrTime = 0.25f;
     [Export] public Vector3[] SpawnNeedlePositions = new Vector3[10]; 
+    [Export] public int NeedlesCount;
     private int _spawnIndex;
 
-    private int _effectIdentifier = GetEffectIdentifier(nameof(NeedleworkEffect));
+    private Vector3 _rivokStartPosition;
+    private Vector3 _rivokDestination;
+    private Vector3 _rivokDirection;
+    private float _rivokDuration = 0.5f; // Время рывка в секундах
+    private float _rivokDistance = 5.0f; // Дистанция рывка
+    private float _rivokProgress;
+    private float _rivokSpeed;
     public readonly List<ServerNeedle> Needles = new();
 
     public override ClientInput Input
@@ -57,6 +64,20 @@ public partial class ServerAurora : Aurora
 
     protected void Rivok()
     {
+        if (AnimationState == AnimationState.Cast || CastOrUseAbilityIndex == 3) return;
+
+        AnimationState = AnimationState.Cast;
+        CastOrUseAbilityIndex = 3;
+
+        // Нормализуем вектор, чтобы длина рывка всегда была строго равна _rivokDistance
+        _rivokDirection = Input.MouseDirection.Normalized(); 
+        _rivokStartPosition = Position;
+        _rivokDestination = _rivokStartPosition + (_rivokDirection * _rivokDistance);
+
+        // Вычисляем нужную скорость (V = S / t)
+        _rivokSpeed = _rivokDistance / _rivokDuration;
+        _rivokProgress = 0f;
+
         var effect = new NeedleworkEffect(
             sender: this, 
             EffectSource.Ability, 
@@ -68,6 +89,8 @@ public partial class ServerAurora : Aurora
 
     protected void Razrezi()
     {
+        if (AnimationState == AnimationState.Cast || CastOrUseAbilityIndex == 1) return;
+
         AnimationState = AnimationState.Cast;
         CastOrUseAbilityIndex = 1;
 
@@ -138,6 +161,27 @@ public partial class ServerAurora : Aurora
         }
     }
 
+    private void HandleRivokProgression(float delta)
+    {
+        // Исправлен индекс с 2 на 3
+        if (AnimationState == AnimationState.Cast && CastOrUseAbilityIndex == 3)
+        {
+            _rivokProgress += delta;
+
+            if (_rivokProgress < _rivokDuration)
+            {
+                Velocity = _rivokDirection * _rivokSpeed;
+                MoveAndSlide();
+                return;
+            }
+
+            // Время вышло: обнуляем скорость и завершаем состояние
+            Velocity = Vector3.Zero;
+            AnimationState = AnimationState.Idle;
+            CastOrUseAbilityIndex = byte.MinValue;
+        }
+    }
+
     protected ServerAurora()
     {
         _rangedAttackConfigId = GetProjectileId(typeof(ServerAuroraRangedAttack));
@@ -151,6 +195,7 @@ public partial class ServerAurora : Aurora
         HandleRangedAttackDelay(delta);
         HandleRazreziProgression(delta);
         HandleTumanProgression(delta);
+        HandleRivokProgression(delta);
         this.Move(delta);
         
         this.SynchronizeTransform();

@@ -60,7 +60,7 @@ public abstract partial class Character : CharacterBody3D, INetworkTransform, IT
     [Export] public MultiplayerSynchronizer Synchronizer { get; set; }
     public ProjectileExtendedFactory ProjectileFactory { get; private set; }
 
-    public event Action<GodotDict> SyncEffect;
+    public event Action<int, int, int, byte, byte, float, float, byte[], bool> SyncEffect;
     public event Action<AnimationState> AnimationStateChanged;
 
     public int GetCollisions()
@@ -198,35 +198,42 @@ public abstract partial class Character : CharacterBody3D, INetworkTransform, IT
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void SyncEffectRpc(GodotDict data)
-    {
-        SyncEffect?.Invoke(data);
-    }
+    private void SyncEffectRpc(
+        int effectId, 
+        int senderRef, 
+        int receiverRef, 
+        byte source, 
+        byte sourceId, 
+        float duration, 
+        float currTime,
+        byte[] payload,
+        bool end) =>
+        SyncEffect?.Invoke(effectId, senderRef, receiverRef, source, sourceId, duration, currTime, payload, end);
 
     private void OnSyncEffectRpc(Effect effect)
     {
-        Rpc(nameof(SyncEffectRpc), effect.Serialize());
+        if (effect is ServerEffect serverEffect)
+        {
+            Rpc(
+                nameof(SyncEffectRpc), 
+                serverEffect.Identifier,
+                serverEffect.SenderReference,
+                serverEffect.ReceiverReference,
+                (byte)serverEffect.Source,
+                serverEffect.SourceIdentifier,
+                serverEffect.Duration,
+                serverEffect.CurrentTime,
+                serverEffect.Serialize(),
+                serverEffect.End);
+        }
     }
 
-    public Effect FindEffect(GodotDict data)
+    public Effect FindEffect(int effectId, int senderRef, EffectSource source, int sourceId)
     {
-        var (effectId, senderId, source, sourceId) = Effect.DefaultDeserialize(data);
-
-        if (HasEffect(effectId))
+        foreach (var effect in _effects)
         {
-            var effects = GetEffects(effectId);
-
-            if (effects != null) 
-            {
-                foreach (var effect in effects)
-                {
-                    if (effect.Equals(effectId, senderId, source, sourceId))
-                        return effect;
-                    
-                }
-            }
-
-            return null;
+            if (effect.Equals(effectId, senderRef, source, sourceId))
+                return effect;
         }
 
         return null;

@@ -1,29 +1,39 @@
 using System;
 using System.Collections.Generic;
 using ROMA2.Shared.Data;
-using GodotDict = Godot.Collections.Dictionary;
-using static ROMA2.Shared.Configurations.EffectConfiguration;
 using ROMA2.Shared.Repositories;
 using ROMA2.Shared.Characters;
+using static ROMA2.Shared.Configurations.EffectConfiguration;
 
 namespace ROMA2.Client.Logic.Effects;
 
 public class EffectFactory(CharacterRepository charRepo)
 {
-    private Dictionary<int, Func<GodotDict, Character, Effect>> _factories = new()
+    private Dictionary<int, Func<byte[], Character, Effect>> _factories = new()
     {
-        { GetEffectIdentifier(nameof(NeedleworkEffect)), (data, sender) => new NeedleworkEffect(data, sender) }
+        { GetEffectIdentifier(nameof(NeedleworkEffect)), (rawBytes, sender) => new NeedleworkEffect(rawBytes, sender) }
     };
-    private CharacterRepository _charRepo = charRepo;
 
-    public bool TryCreate(GodotDict data, out Effect effect)
+    public bool TryCreate(
+        int effectId, 
+        int senderRef, 
+        int receiverRef, 
+        byte source, 
+        byte sourceId, 
+        float duration, 
+        float currTime,
+        byte[] payload,
+        bool end,
+        out Effect effect)
     {
-        int identifier = (int)data["effectId"];
-        int senderRef = (int)data["senderRef"];
-
-        if (_factories.TryGetValue(identifier, out var factory))
+        if (_factories.TryGetValue(effectId, out var factory))
         {
-            effect = factory(data, _charRepo.Get(senderRef));
+            effect = factory(payload, charRepo.Get(senderRef));
+            effect.Source = (EffectSource)source;
+            effect.SourceIdentifier = sourceId;
+            effect.Duration = duration;
+            effect.CurrentTime = currTime;
+            effect.End = end;
 
             return true;
         }
