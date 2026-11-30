@@ -9,6 +9,7 @@ using Godot;
 using System.Collections.Generic;
 using Godot.Collections;
 using ROMA2.Server.Logic.Effects;
+using ROMA2.Shared.Interfaces;
 
 namespace ROMA2.Server.Logic.Characters;
 
@@ -38,6 +39,8 @@ public partial class ServerAurora : Aurora
     private float _rivokSpeed;
     public readonly List<ServerNeedle> Needles = new();
 
+    public int TakenNeedles { get; set; }
+
     public override ClientInput Input
     {
         get
@@ -46,11 +49,13 @@ public partial class ServerAurora : Aurora
         }
         set
         {
-            if (value.IsPressed) RangedAttack();
+            if (value.IsMeleeAttack && !_input.IsMeleeAttack) MeleeAttack();
+            if (value.IsPressed)                              RangedAttack();
             if (value.IsKey1Pressed && !_input.IsKey1Pressed) Razrezi();
             if (value.IsKey2Pressed && !_input.IsKey2Pressed) Tuman(); 
             if (value.IsKey3Pressed && !_input.IsKey3Pressed) Rivok(); 
-
+            if (value.IsKey4Pressed && !_input.IsKey4Pressed) NeedleUlta(); 
+            
             _input = value;
         }
     }
@@ -60,6 +65,57 @@ public partial class ServerAurora : Aurora
         base.Init(projFactory);
 
         _effectModifiers.Add(SubscribeEffect);
+    }
+
+    protected void NeedleUlta()
+    {
+        if (TakenNeedles > 0);
+
+        TakenNeedles = 0;
+    }
+
+    protected void MeleeAttack()
+    {
+        var from = GlobalPosition + Vector3.Up * 0.7f;
+        var to = from + Input.MouseDirection * 50;
+
+        var spaceState = GetWorld3D().DirectSpaceState;
+        var query = PhysicsRayQueryParameters3D.Create(from, to);
+        query.CollideWithAreas = true;
+
+        // Изначально исключаем только самого атакующего
+        var excludeRids = new Array<Rid> { GetRid() };
+        query.Exclude = excludeRids;
+
+        // Ограничитель итераций для защиты от бесконечного цикла
+        int maxHits = 32; 
+        int hits = 0;
+
+        while (hits < maxHits)
+        {
+            var result = spaceState.IntersectRay(query);
+
+            // Если словарь пустой — луч больше ни с кем не столкнулся, выходим
+            if (result.Count == 0)
+                break;
+
+            // Получаем RID объекта, в который попали, и добавляем в исключения
+            var hitRid = result["rid"].AsRid();
+            excludeRids.Add(hitRid);
+            query.Exclude = excludeRids;
+
+            // Получаем сам узел для нанесения урона или другой логики
+            var collider = result["collider"].AsGodotObject();
+
+            if (collider is IDamageable damageable)
+                damageable.TakeDamage(new Damage 
+                { 
+                    Sender = this, 
+                    Source = DamageSource.MeleeAttack
+                });
+
+            hits++;
+        }
     }
 
     protected void Rivok()
@@ -82,7 +138,7 @@ public partial class ServerAurora : Aurora
             sender: this, 
             EffectSource.Ability, 
             sourceIdentifier: 3,
-            duration: 2);
+            duration: 20);
 
         TakeEffect(effect);
     }
@@ -134,6 +190,8 @@ public partial class ServerAurora : Aurora
                     needle.Offset = SpawnNeedlePositions[_spawnIndex];
 
                     needle.Position = needle.Offset + _activeTuman.Position;
+
+                    needle.CharacterOwner = this;
 
                     Needles.Add(needle);
 

@@ -29,7 +29,7 @@ public interface INetworkTransform
     const float TIME_SYNC_DEADZONE = 0.25f;
     const float MIN_TIME_SCALE = 0.97f;
     const float MAX_TIME_SCALE = 1.03f;
-    const float TELEPORT_THRESHOLD = 15.0f;
+    const float TELEPORT_THRESHOLD = 50f;
 
     uint ServerTick { get; set; }
     float VirtualRenderTick { get; set; }

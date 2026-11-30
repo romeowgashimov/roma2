@@ -17,6 +17,7 @@ public class InputSynchronizerService(
 
     public void Tick(float delta)
     {
+        bool isMeleeAttack = Input.IsActionJustPressed("melee_attack");
         bool isJumpPressed = Input.IsActionJustPressed("action_jump");
         bool isPressed = Input.IsActionPressed("action_fire");
         bool k1 = Input.IsActionPressed("action_key1");
@@ -36,7 +37,7 @@ public class InputSynchronizerService(
         Vector3 mouseDir = GetMouseDirectionIn3D();
         
         _cachedSync.WasdDirection = wasd;
-        _cachedSync.SetButtons(isPressed, k1, k2, k3, k4, isJumpPressed);
+        _cachedSync.SetButtons(isPressed, k1, k2, k3, k4, isJumpPressed, isMeleeAttack);
         _cachedSync.MouseDirection = mouseDir;
     }
 

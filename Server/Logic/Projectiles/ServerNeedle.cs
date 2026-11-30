@@ -21,7 +21,9 @@ public partial class ServerNeedle : Needle, IDamageable
             && aurorar.HasEffect(_effectIdentifier)
             && damage.Source == DamageSource.MeleeAttack)
         {
-            // aurorar.UpdateRivok()
+            aurorar.Needles.Remove(this);
+
+            aurorar.TakenNeedles++;
 
             RpcReset();
         }

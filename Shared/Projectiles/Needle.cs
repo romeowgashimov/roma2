@@ -13,13 +13,11 @@ public abstract partial class Needle : Projectile
         var tuman = (Tuman)_projFactory.GetActiveProjectile(tumanReference);
 
         Tuman = tuman;
-
-        Reparent(Tuman);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     public virtual void Reset()
     {
-        Reparent(Tuman.GetParent());
+        
     }
 }

@@ -13,4 +13,5 @@ public readonly record struct ClientInput(
     public bool IsKey3Pressed => (ActionButtonsMask & (1 << 3)) != 0;
     public bool IsKey4Pressed => (ActionButtonsMask & (1 << 4)) != 0;
     public bool IsJumped => (ActionButtonsMask & (1 << 5)) != 0;
+    public bool IsMeleeAttack => (ActionButtonsMask & (1 << 6)) != 0;
 }
